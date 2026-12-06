@@ -125,7 +125,7 @@ public final class DisplayAssets {
                     } catch(Exception e) {
                         if(old!=null)next.put(name,old);
                         else if(Files.isRegularFile(png) && Files.size(png)<=LIMIT){
-                            byte[] previous=Files.readAllBytes(png);if(valid(previous))next.put(name,new Asset("",previous,hash(previous)));
+                            byte[] cached=Files.readAllBytes(png);if(valid(cached))next.put(name,new Asset("",cached,hash(cached)));
                         }
                         org.slf4j.LoggerFactory.getLogger("SlintDisplay").warn("Cannot export {}",name,e);
                     }
