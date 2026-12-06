@@ -19,10 +19,8 @@ public final class DisplayRenderer implements BlockEntityRenderer<DisplayEntity>
     @Override public void render(DisplayEntity d, float partialTick, PoseStack stack, MultiBufferSource buffers, int light, int overlay) {
         Direction face=d.getBlockState().getValue(DisplayBlock.FACING);
         Direction right=face.getCounterClockWise();
-        ResourceLocation texture=d.texture();
-        // Keep a visible fallback for clients missing a resource-pack image.
-        if (Minecraft.getInstance().getResourceManager().getResource(texture).isEmpty()) texture=DisplayEntity.DEFAULT;
-        VertexConsumer v=buffers.getBuffer(RenderType.text(texture));
+        ResourceLocation texture=DisplayTextures.resolve(d.texture());
+        VertexConsumer v=buffers.getBuffer(DisplayRenderType.screen(texture));
         Matrix4f m=stack.last().pose();
         float u0=(float)d.column()/d.width(), u1=(float)(d.column()+1)/d.width();
         float v0=(float)d.row()/d.height(), v1=(float)(d.row()+1)/d.height();
@@ -36,6 +34,6 @@ public final class DisplayRenderer implements BlockEntityRenderer<DisplayEntity>
         vertex(v,m,rightX,1,rightZ,u1,v0);
     }
     private static void vertex(VertexConsumer v, Matrix4f m,float x,float y,float z,float u,float t) {
-        v.addVertex(m,x,y,z).setColor(255,255,255,255).setUv(u,t).setLight(LightTexture.FULL_BRIGHT);
+        v.addVertex(m,x,y,z).setUv(u,t);
     }
 }

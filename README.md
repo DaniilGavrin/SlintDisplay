@@ -2,20 +2,26 @@
 
 Minecraft 1.21.1 / NeoForge 21.1.268 / Java 21.
 
-## Display groups MVP
-- Place panels in a rectangle, all facing the same direction.
-- Right-click the top-left panel with an empty main hand. Select a PNG and dimensions (1–16 panels per side), then Done.
-- Click any configured panel to edit its existing group. Set 1 × 1 to dismantle a group; breaking a panel clears loaded group members.
-- All tiles render their own UV region of the shared texture, using full-bright text rendering. No custom shader yet; fog and filtering can still affect appearance.
-- Group settings are persisted and synced from the server. Images must exist on each client, e.g. via a shared resource pack. PNG network transfer is not implemented.
-- Old prototype blocks may need to be broken and replaced if they lack block entities.
+Place panels in a rectangle, all facing the same direction. Right-click the top-left panel with an empty hand, select an image and dimensions (1–16), then Done. Use images with matching aspect ratio; the panel stretches to fit.
 
-## Export Slint
+## Automatic server-side export
+
+Install slint-viewer on the server (for singleplayer, on your own computer). The executable must be on PATH or set the JVM property -Dslint.display.viewer=/absolute/path/to/slint-viewer.
+
+Put trusted administrator-authored Slint files in the server game directory:
+```
+slint-displays/source/navigation.slint
+slint-displays/cache/
+```
+In Gradle runClient the game directory is normally run/. Sources are scanned every five seconds; changes to local dependencies invalidate the cache. Export is performed on a worker thread. Logs and cached PNGs are in cache/. Failed exports retain the previous image when available. Up to 64 sources, 2048 pixels per side, 900000 bytes per PNG. No arbitrary client source uploads or remote code execution. The viewer must be able to run on the host (a headless host may need Xvfb or other backend configuration).
+
+Clients receive a catalog and request PNGs as needed. Textures are shared by ID and hash and released on disconnect. The custom shader samples the image without lighting or fog; transparent pixels are discarded or composited against black. Shader packs and final framebuffer processing may still alter colors.
+
+## Development
 ```powershell
 .\tools\export-display.ps1
 .\tools\export-display.ps1 -Source .\displays\navigation.slint
 .\gradlew.bat clean build
 .\gradlew.bat runClient
 ```
-
-The selection list discovers PNG files in `assets/slint_display/textures/displays/` in mod resources or enabled resource packs. Reload resource packs with F3+T and reopen settings. Match the image aspect ratio to the panel rectangle. The current version stretches to fit. Automatic Slint compilation inside the game and cross-client image transfer are not implemented. Use /give @s slint_display:display to get a panel.
+The legacy resource-pack PNG selection is retained. The generated source directory is separate from the sample displays/ directory. This implementation requires client and server to run the same network protocol version.

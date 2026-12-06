@@ -25,6 +25,7 @@ final class DisplaySettings extends Screen {
         images.add(DisplayEntity.DEFAULT);
         net.minecraft.client.Minecraft.getInstance().getResourceManager().listResources("textures/displays",DisplayEntity::allowed)
             .keySet().stream().sorted().forEach(images::add);
+        DisplayTextures.names().stream().sorted().filter(id -> !images.contains(id)).forEach(images::add);
         if (!images.contains(d.texture())) images.add(d.texture());
         selected=images.indexOf(d.texture());
     }

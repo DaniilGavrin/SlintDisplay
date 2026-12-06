@@ -13,11 +13,17 @@ import ru.bytewizard.slintdisplay;
 
 @EventBusSubscriber(modid=slintdisplay.MODID,bus=EventBusSubscriber.Bus.MOD,value=Dist.CLIENT)
 public final class DisplayClient {
+    @SubscribeEvent public static void setup(net.neoforged.fml.event.lifecycle.FMLClientSetupEvent event) {
+        ru.bytewizard.DisplayNetwork.catalogHandler=DisplayTextures::catalog;
+        ru.bytewizard.DisplayNetwork.imageHandler=DisplayTextures::image;
+    }
+    @SubscribeEvent public static void shaders(net.neoforged.neoforge.client.event.RegisterShadersEvent event) throws java.io.IOException {DisplayRenderType.register(event);}
     @SubscribeEvent public static void register(EntityRenderersEvent.RegisterRenderers event) {
         event.registerBlockEntityRenderer(slintdisplay.DISPLAY_ENTITY.get(),DisplayRenderer::new);
     }
     @EventBusSubscriber(modid=slintdisplay.MODID,bus=EventBusSubscriber.Bus.GAME,value=Dist.CLIENT)
     public static final class Interaction {
+        @SubscribeEvent public static void logout(net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut event){DisplayTextures.clear();}
         @SubscribeEvent public static void click(PlayerInteractEvent.RightClickBlock event) {
             if (!event.getLevel().isClientSide || event.getHand()!=InteractionHand.MAIN_HAND
                 || !event.getEntity().getMainHandItem().isEmpty() || event.getEntity().isShiftKeyDown()) return;
