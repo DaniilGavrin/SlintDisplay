@@ -3,8 +3,7 @@
   "ambientocclusion": false,
   "textures": {
     "particle": "minecraft:block/black_concrete",
-    "body": "minecraft:block/black_concrete",
-    "screen": "slint_display:block/test_screen"
+    "body": "minecraft:block/black_concrete"
   },
   "elements": [
     {
@@ -37,34 +36,6 @@
         },
         "down": {
           "texture": "#body"
-        }
-      }
-    },
-    {
-      "from": [
-        1,
-        1,
-        12.9
-      ],
-      "to": [
-        15,
-        15,
-        13
-      ],
-      "shade": false,
-      "faces": {
-        "north": {
-          "texture": "#screen",
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "neoforge_data": {
-            "block_light": 15,
-            "sky_light": 15
-          }
         }
       }
     }

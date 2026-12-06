@@ -1,4 +1,10 @@
 {
   "block.slint_display.display": "Slint Display",
-  "itemGroup.slint_display": "Slint Display"
+  "itemGroup.slint_display": "Slint Display",
+  "slint_display.settings": "Display settings",
+  "slint_display.width": "Width (1–16)",
+  "slint_display.height": "Height (1–16)",
+  "slint_display.hint": "Start at the top-left panel, facing the screen.",
+  "slint_display.group.invalid": "Cannot configure: missing, protected, differently oriented or already grouped panel.",
+  "slint_display.group.saved": "Display configured: %s × %s"
 }

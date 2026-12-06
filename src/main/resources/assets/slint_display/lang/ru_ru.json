@@ -1,4 +1,10 @@
 {
   "block.slint_display.display": "Дисплей Slint",
-  "itemGroup.slint_display": "Slint Display"
+  "itemGroup.slint_display": "Slint Display",
+  "slint_display.settings": "Настройки дисплея",
+  "slint_display.width": "Ширина (1–16)",
+  "slint_display.height": "Высота (1–16)",
+  "slint_display.hint": "Для нового экрана нажми на верхнюю левую панель.",
+  "slint_display.group.invalid": "Нет панели, другая ориентация, защита или пересечение с другим экраном.",
+  "slint_display.group.saved": "Дисплей настроен: %s × %s"
 }
