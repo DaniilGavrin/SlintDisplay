@@ -23,15 +23,18 @@ final class DisplaySettings extends Screen {
         super(Component.translatable("slint_display.settings"));
         pos=d.getBlockPos(); originalWidth=d.width(); originalHeight=d.height();
         images.add(DisplayEntity.DEFAULT);
+        DisplayTextures.names().stream().sorted().forEach(images::add);
         net.minecraft.client.Minecraft.getInstance().getResourceManager().listResources("textures/displays",DisplayEntity::allowed)
-            .keySet().stream().sorted().forEach(images::add);
-        DisplayTextures.names().stream().sorted().filter(id -> !images.contains(id)).forEach(images::add);
-        if (!images.contains(d.texture())) images.add(d.texture());
-        selected=images.indexOf(d.texture());
+            .keySet().stream().sorted().filter(id -> !images.contains(id) && DisplayTextures.preferred(id).equals(id)).forEach(images::add);
+        ResourceLocation current=DisplayTextures.preferred(d.texture());
+        if (!images.contains(current)) images.add(current);
+        selected=images.indexOf(current);
     }
     private Component imageLabel() {
         String path=images.get(selected).getPath();
-        return Component.literal(path.substring(path.lastIndexOf('/')+1));
+        String name=path.substring(path.lastIndexOf('/')+1);
+        boolean live=path.startsWith("textures/displays/generated/");
+        return Component.literal((live ? "[Slint] " : "[PNG] ")+name);
     }
     @Override protected void init() {
         int x=width/2,y=height/2-75;

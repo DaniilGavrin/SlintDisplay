@@ -72,6 +72,7 @@ public final class DisplayAssets {
                                 bytes=Files.readAllBytes(temp);
                                 if(!valid(bytes) || ImageIO.read(new ByteArrayInputStream(bytes))==null)throw new IOException("Invalid PNG");
                                 Files.move(temp,png,StandardCopyOption.REPLACE_EXISTING);Files.writeString(stamp,fingerprint);
+                                org.slf4j.LoggerFactory.getLogger("SlintDisplay").info("Exported {} -> {} SHA-256 {}",source,png,hash(bytes));
                             } finally {Files.deleteIfExists(temp);}
                         }
                         next.put(name,new Asset(fingerprint,bytes,hash(bytes)));
@@ -87,7 +88,10 @@ public final class DisplayAssets {
                     if(active!=server)return;
                     boolean changed=!assets.keySet().equals(next.keySet()) || next.entrySet().stream().anyMatch(e->!Objects.equals(e.getValue().hash,Optional.ofNullable(assets.get(e.getKey())).map(Asset::hash).orElse("")));
                     assets.clear();assets.putAll(next);
-                    if(changed)for(ServerPlayer p:server.getPlayerList().getPlayers())catalog(p);
+                    if(changed){
+                        org.slf4j.LoggerFactory.getLogger("SlintDisplay").info("Publishing display catalog: {}",assets.keySet());
+                        for(ServerPlayer p:server.getPlayerList().getPlayers())catalog(p);
+                    }
                 });
             } catch(Exception e){org.slf4j.LoggerFactory.getLogger("SlintDisplay").warn("Display scan failed",e);}
             finally {busy=false;}
@@ -104,6 +108,9 @@ public final class DisplayAssets {
         requests.put(p.getUUID(),now);
         String name=id.getPath().substring("textures/displays/generated/".length(),id.getPath().length()-4);
         Asset asset=assets.get(name);
-        if(asset!=null && asset.hash.equals(hash))PacketDistributor.sendToPlayer(p,new DisplayNetwork.Image(id,hash,asset.png));
+        if(asset!=null && asset.hash.equals(hash)){
+            PacketDistributor.sendToPlayer(p,new DisplayNetwork.Image(id,hash,asset.png));
+            org.slf4j.LoggerFactory.getLogger("SlintDisplay").info("Sent texture {} SHA-256 {} to {}",id,hash,p.getGameProfile().getName());
+        }
     }
 }
