@@ -6,5 +6,15 @@
   "slint_display.height": "Высота (1–16)",
   "slint_display.hint": "Для нового экрана нажми на верхнюю левую панель.",
   "slint_display.group.invalid": "Нет панели, другая ориентация, защита или пересечение с другим экраном.",
-  "slint_display.group.saved": "Дисплей настроен: %s × %s"
+  "slint_display.group.saved": "Дисплей настроен: %s × %s",
+  "slint_display.ui.subtitle": "Источники и параметры дисплея",
+  "slint_display.ui.search": "Поиск файлов",
+  "slint_display.ui.refresh": "Обновить",
+  "slint_display.ui.folder": "Папка",
+  "slint_display.ui.apply": "Применить",
+  "slint_display.ui.cached": "КЕШ",
+  "slint_display.ui.loading": "Загрузка...",
+  "slint_display.ui.width": "Ширина",
+  "slint_display.ui.height": "Высота",
+  "slint_display.ui.presets": "Быстрые размеры"
 }

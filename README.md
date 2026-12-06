@@ -10,12 +10,15 @@ Install slint-viewer on the server (for singleplayer, on your own computer). The
 
 Put trusted administrator-authored Slint files in the server game directory:
 ```
-slint-displays/source/navigation.slint
+slint-displays/source/agriculture/navigation.slint
 slint-displays/cache/
 ```
 In Gradle runClient the game directory is normally run/. Sources are scanned every five seconds; changes to local dependencies invalidate the cache. Export is performed on a worker thread. Logs and cached PNGs are in cache/. Failed exports retain the previous image when available. Up to 64 sources, 2048 pixels per side, 900000 bytes per PNG. No arbitrary client source uploads or remote code execution. The viewer must be able to run on the host (a headless host may need Xvfb or other backend configuration).
 
 Clients receive a catalog and request PNGs as needed. Textures are shared by ID and hash and released on disconnect. The custom shader samples the image without lighting or fog; transparent pixels are discarded or composited against black. Shader packs and final framebuffer processing may still alter colors.
+
+## Display browser
+The settings screen has a searchable, expandable folder tree, live Slint and static PNG groups, a proportional preview, panel dimensions and quick size presets. Source subdirectories are discovered recursively and mirrored in cache/. Names must use lowercase ASCII letters, digits, underscores or hyphens, with slash-separated folders. Existing flat source paths are unchanged. Static PNGs with a matching live source are hidden in the browser because existing displays already prefer the live asset. The Open source folder action is available only in singleplayer; on multiplayer place sources on the server.
 
 ## Development
 ```powershell

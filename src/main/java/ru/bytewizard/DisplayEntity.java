@@ -25,6 +25,9 @@ public final class DisplayEntity extends BlockEntity {
     public BlockPos origin() {
         return getBlockPos().relative(getBlockState().getValue(DisplayBlock.FACING).getCounterClockWise(), -column).above(row);
     }
+    public static boolean validAssetName(String name) {
+        return name != null && name.length() <= 140 && name.matches("(?:[a-z0-9_-]{1,64}/)*[a-z0-9_-]{1,64}");
+    }
     public static boolean allowed(ResourceLocation id) {
         return id != null && id.getNamespace().equals(slintdisplay.MODID)
             && (id.equals(DEFAULT) || (id.getPath().startsWith("textures/displays/")

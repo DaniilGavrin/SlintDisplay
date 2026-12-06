@@ -31,6 +31,9 @@ public final class DisplayAssets {
         int w=b.getInt(),h=b.getInt();
         return w>0 && h>0 && w<=2048 && h<=2048 && (long)w*h<=4_194_304;
     }
+    private static String relativeName(Path root, Path file) {
+        return root.relativize(file).toString().replace('\\','/').replaceFirst("\\.slint$","");
+    }
     public static void tick(MinecraftServer server) {
         if(active!=server) {active=server;assets.clear();requests.clear();}
         if(server.getTickCount()%100!=0 || busy) return;
@@ -40,7 +43,11 @@ public final class DisplayAssets {
                 Path src=ROOT.resolve("source"), cache=ROOT.resolve("cache");
                 Files.createDirectories(src);Files.createDirectories(cache);
                 List<Path> sources;
-                try(var stream=Files.list(src)){sources=stream.filter(p->p.getFileName().toString().matches("[a-z0-9_-]{1,64}\\.slint") && Files.isRegularFile(p,LinkOption.NOFOLLOW_LINKS)).sorted().limit(64).toList();}
+                try(var stream=Files.walk(src)){
+                    sources=stream.filter(p->Files.isRegularFile(p,LinkOption.NOFOLLOW_LINKS)
+                        && p.getFileName().toString().endsWith(".slint")
+                        && DisplayEntity.validAssetName(relativeName(src,p))).sorted().limit(64).toList();
+                }
                 // Hash all local dependencies, not only the top-level source.
                 MessageDigest digest=MessageDigest.getInstance("SHA-256");
                 try(var stream=Files.walk(src)){
@@ -54,19 +61,20 @@ public final class DisplayAssets {
                 String fingerprint=HexFormat.of().formatHex(digest.digest());
                 Map<String,Asset> next=new TreeMap<>();
                 for(Path source:sources){
-                    String name=source.getFileName().toString().replaceFirst("\\.slint$","");
+                    String name=relativeName(src,source);
                     Asset old=assets.get(name);
                     if(old!=null && old.fingerprint.equals(fingerprint)){next.put(name,old);continue;}
                     Path png=cache.resolve(name+".png"), stamp=cache.resolve(name+".sha256");
                     try {
+                        Files.createDirectories(png.getParent());
                         byte[] bytes=null;
                         if(Files.isRegularFile(png) && Files.isRegularFile(stamp) && Files.size(png)<=LIMIT && Files.readString(stamp).equals(fingerprint))bytes=Files.readAllBytes(png);
                         if(bytes==null || !valid(bytes)){
-                            Path temp=Files.createTempFile(cache,name+"-",".png");
+                            Path temp=Files.createTempFile(png.getParent(),"slint-",".png");
                             try {
                                 String viewer=System.getProperty("slint.display.viewer","slint-viewer");
                                 Process proc=new ProcessBuilder(viewer,"--screenshot",temp.toAbsolutePath().toString(),source.toAbsolutePath().toString())
-                                    .directory(src.toFile()).redirectErrorStream(true).redirectOutput(cache.resolve(name+".log").toFile()).start();
+                                    .directory(source.getParent().toFile()).redirectErrorStream(true).redirectOutput(cache.resolve(name+".log").toFile()).start();
                                 if(!proc.waitFor(30,TimeUnit.SECONDS)){proc.destroyForcibly();throw new IOException("Slint timeout");}
                                 if(proc.exitValue()!=0 || Files.size(temp)>LIMIT)throw new IOException("Slint export failed or PNG exceeds limit");
                                 bytes=Files.readAllBytes(temp);
@@ -103,10 +111,11 @@ public final class DisplayAssets {
         PacketDistributor.sendToPlayer(p,new DisplayNetwork.Catalog(entries));
     }
     public static void request(ServerPlayer p,ResourceLocation id,String hash) {
-        if(!DisplayEntity.allowed(id) || !id.getPath().matches("textures/displays/generated/[a-z0-9_-]{1,64}\\.png"))return;
+        if(!DisplayEntity.allowed(id) || !id.getPath().startsWith("textures/displays/generated/"))return;
         long now=System.nanoTime();Long last=requests.get(p.getUUID());if(last!=null && now-last<100_000_000L)return;
         requests.put(p.getUUID(),now);
         String name=id.getPath().substring("textures/displays/generated/".length(),id.getPath().length()-4);
+        if(!DisplayEntity.validAssetName(name))return;
         Asset asset=assets.get(name);
         if(asset!=null && asset.hash.equals(hash)){
             PacketDistributor.sendToPlayer(p,new DisplayNetwork.Image(id,hash,asset.png));
