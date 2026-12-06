@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "slint_display:block/display"
+    },
+    "facing=east": {
+      "model": "slint_display:block/display",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "slint_display:block/display",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "slint_display:block/display",
+      "y": 270
+    }
+  }
+}

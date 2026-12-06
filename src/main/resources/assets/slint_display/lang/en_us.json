@@ -1,5 +1,4 @@
 {
-  "itemGroup.slint_display": "Example Mod Tab",
-  "block.slint_display.example_block": "Example Block",
-  "item.slint_display.example_item": "Example Item"
+  "block.slint_display.display": "Slint Display",
+  "itemGroup.slint_display": "Slint Display"
 }

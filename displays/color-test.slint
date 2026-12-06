@@ -1,0 +1,24 @@
+export component ColorTest inherits Window {
+    width: 256px;
+    height: 256px;
+    background: #101722;
+    VerticalLayout {
+        padding: 12px;
+        spacing: 8px;
+        Text { text: "SLINT DISPLAY"; color: #ffffff; font-size: 22px; }
+        Text { text: "COLOR REFERENCE"; color: #94a3b8; font-size: 14px; }
+        HorizontalLayout {
+            Rectangle { background: #ff0000; }
+            Rectangle { background: #00ff00; }
+            Rectangle { background: #0000ff; }
+            Rectangle { background: #ffffff; }
+        }
+        HorizontalLayout {
+            Rectangle { background: #000000; }
+            Rectangle { background: #808080; }
+            Rectangle { background: #202020; }
+            Rectangle { background: #38bdf8; }
+        }
+        Rectangle { background: @linear-gradient(90deg, #000000 0%, #ffffff 100%); }
+    }
+}
