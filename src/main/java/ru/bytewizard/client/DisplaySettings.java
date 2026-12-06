@@ -114,10 +114,15 @@ final class DisplaySettings extends Screen {
         int lw=leftEnd-x-20;
         if(minecraft!=null&&minecraft.hasSingleplayerServer()){
             int a=lw/2-2;
-            button(x+10,bottom-23,a,18,tr("refresh"),false,()->{DisplayTextures.refreshResources();refresh();});
+            button(x+10,bottom-23,a,18,tr("refresh"),false,this::requestRefresh);
             button(x+10+a+4,bottom-23,lw-a-4,18,tr("folder"),false,this::openFolder);
-        }else button(x+10,bottom-23,lw,18,tr("refresh"),false,()->{DisplayTextures.refreshResources();refresh();});
+        }else button(x+10,bottom-23,lw,18,tr("refresh"),false,this::requestRefresh);
         refresh();
+    }
+    private void requestRefresh(){
+        DisplayTextures.refreshResources();
+        refresh();
+        PacketDistributor.sendToServer(new DisplayNetwork.Refresh());
     }
     private void openFolder(){
         try{

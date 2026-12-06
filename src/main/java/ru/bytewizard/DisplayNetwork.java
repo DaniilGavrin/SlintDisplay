@@ -26,6 +26,11 @@ public final class DisplayNetwork {
         },b->{int n=b.readVarInt();if(n<0||n>64)throw new IllegalArgumentException("Invalid catalog");Map<ResourceLocation,String> m=new TreeMap<>();for(int i=0;i<n;i++)m.put(b.readResourceLocation(),b.readUtf(64));return new Catalog(m);});
         @Override public Type<Catalog> type(){return TYPE;}
     }
+    public record Refresh() implements CustomPacketPayload {
+        public static final Type<Refresh> TYPE=new Type<>(key("refresh"));
+        public static final StreamCodec<RegistryFriendlyByteBuf,Refresh> CODEC=StreamCodec.of((b,p)->{},b->new Refresh());
+        @Override public Type<Refresh> type(){return TYPE;}
+    }
     public record Request(ResourceLocation id,String hash) implements CustomPacketPayload {
         public static final Type<Request> TYPE=new Type<>(key("request"));
         public static final StreamCodec<RegistryFriendlyByteBuf,Request> CODEC=StreamCodec.of((b,p)->{b.writeResourceLocation(p.id);b.writeUtf(p.hash,64);},b->new Request(b.readResourceLocation(),b.readUtf(64)));
@@ -39,8 +44,9 @@ public final class DisplayNetwork {
     public static java.util.function.Consumer<Catalog> catalogHandler=p->{};
     public static java.util.function.Consumer<Image> imageHandler=p->{};
     public static void register(RegisterPayloadHandlersEvent event) {
-        var registrar=event.registrar("2");
+        var registrar=event.registrar("3");
         registrar.playToServer(Configure.TYPE,Configure.CODEC,(p,ctx)->ctx.enqueueWork(()->{if(ctx.player() instanceof ServerPlayer player)DisplayGroups.apply(player,p);}));
+        registrar.playToServer(Refresh.TYPE,Refresh.CODEC,(p,ctx)->ctx.enqueueWork(()->{if(ctx.player() instanceof ServerPlayer player)DisplayAssets.refresh(player);}));
         registrar.playToServer(Request.TYPE,Request.CODEC,(p,ctx)->ctx.enqueueWork(()->{if(ctx.player() instanceof ServerPlayer player)DisplayAssets.request(player,p.id,p.hash);}));
         registrar.playToClient(Catalog.TYPE,Catalog.CODEC,(p,ctx)->ctx.enqueueWork(()->catalogHandler.accept(p)));
         registrar.playToClient(Image.TYPE,Image.CODEC,(p,ctx)->ctx.enqueueWork(()->imageHandler.accept(p)));

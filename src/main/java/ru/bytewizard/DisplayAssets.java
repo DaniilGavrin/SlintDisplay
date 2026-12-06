@@ -15,11 +15,15 @@ import javax.imageio.ImageIO;
 public final class DisplayAssets {
     public static final int LIMIT=900_000;
     private static final Path ROOT=FMLPaths.GAMEDIR.get().resolve("slint-displays");
-    private static final ExecutorService WORK=Executors.newSingleThreadExecutor(r->{Thread t=new Thread(r,"slint-export");t.setDaemon(true);return t;});
-    private static final Map<String,Asset> assets=new ConcurrentHashMap<>();
+    private static final ScheduledExecutorService WORK=Executors.newSingleThreadScheduledExecutor(r->{Thread t=new Thread(r,"slint-export");t.setDaemon(true);return t;});
+    private static volatile Map<String,Asset> assets=Map.of();
     private static final Map<UUID,Long> requests=new HashMap<>();
     private static volatile MinecraftServer active;
-    private static volatile boolean busy;
+    private static ScheduledFuture<?> periodic;
+    private static final java.util.concurrent.atomic.AtomicBoolean queued=new java.util.concurrent.atomic.AtomicBoolean();
+    private static long lastManual;
+    private static String lastDiscovery="";
+    private static final org.slf4j.Logger LOG=org.slf4j.LoggerFactory.getLogger("SlintDisplay");
     private record Asset(String fingerprint, byte[] png, String hash) {}
     private DisplayAssets() {}
     public static ResourceLocation id(String name) {return ResourceLocation.fromNamespaceAndPath(slintdisplay.MODID,"textures/displays/generated/"+name+".png");}
@@ -34,19 +38,53 @@ public final class DisplayAssets {
     private static String relativeName(Path root, Path file) {
         return root.relativize(file).toString().replace('\\','/').replaceFirst("\\.slint$","");
     }
-    public static void tick(MinecraftServer server) {
-        if(active!=server) {active=server;assets.clear();requests.clear();}
-        if(server.getTickCount()%100!=0 || busy) return;
-        busy=true;
-        WORK.execute(()->{
+    public static synchronized void start(MinecraftServer server) {
+        if(periodic!=null)periodic.cancel(false);
+        active=server;assets=Map.of();requests.clear();lastManual=0;lastDiscovery="";
+        LOG.info("Watching Slint sources in {}",ROOT.resolve("source").toAbsolutePath());
+        periodic=WORK.scheduleWithFixedDelay(()->scan(server),0,2,TimeUnit.SECONDS);
+    }
+    public static synchronized void stop(MinecraftServer server) {
+        if(active!=server)return;
+        active=null;
+        if(periodic!=null)periodic.cancel(false);
+        periodic=null;assets=Map.of();requests.clear();
+    }
+    public static void refresh(ServerPlayer player) {
+        MinecraftServer server=player.getServer();
+        if(server==null||active!=server)return;
+        catalog(player);
+        long now=System.nanoTime();
+        if(now-lastManual<2_000_000_000L||!queued.compareAndSet(false,true))return;
+        lastManual=now;
+        WORK.execute(()->{try{scan(server);}finally{queued.set(false);}});
+    }
+    private static void scan(MinecraftServer server) {
+        if(active!=server)return;
+        Map<String,Asset> previous=assets;
             try {
                 Path src=ROOT.resolve("source"), cache=ROOT.resolve("cache");
                 Files.createDirectories(src);Files.createDirectories(cache);
-                List<Path> sources;
+                List<Path> sources=new ArrayList<>();
+                List<String> rejected=new ArrayList<>();
                 try(var stream=Files.walk(src)){
-                    sources=stream.filter(p->Files.isRegularFile(p,LinkOption.NOFOLLOW_LINKS)
-                        && p.getFileName().toString().endsWith(".slint")
-                        && DisplayEntity.validAssetName(relativeName(src,p))).sorted().limit(64).toList();
+                    for(Path p:stream.filter(f->Files.isRegularFile(f,LinkOption.NOFOLLOW_LINKS)).sorted().toList()){
+                        String file=p.getFileName().toString();
+                        if(!file.toLowerCase(Locale.ROOT).endsWith(".slint")){
+                            if(file.toLowerCase(Locale.ROOT).endsWith(".slint.txt"))rejected.add(src.relativize(p)+" (remove .txt extension)");
+                            continue;
+                        }
+                        String name=relativeName(src,p);
+                        if(!file.endsWith(".slint")||!DisplayEntity.validAssetName(name)){rejected.add(src.relativize(p)+" (use lowercase ASCII letters, digits, _ or -)");continue;}
+                        if(sources.size()>=64){rejected.add(src.relativize(p)+" (64-source limit)");continue;}
+                        sources.add(p);
+                    }
+                }
+                String discovery=sources.stream().map(p->relativeName(src,p)).toList()+" / "+rejected;
+                if(!discovery.equals(lastDiscovery)){
+                    lastDiscovery=discovery;
+                    LOG.info("Discovered Slint sources: {}",sources.stream().map(p->relativeName(src,p)).toList());
+                    if(!rejected.isEmpty())LOG.warn("Skipped Slint files: {}",rejected);
                 }
                 // Hash all local dependencies, not only the top-level source.
                 MessageDigest digest=MessageDigest.getInstance("SHA-256");
@@ -62,7 +100,7 @@ public final class DisplayAssets {
                 Map<String,Asset> next=new TreeMap<>();
                 for(Path source:sources){
                     String name=relativeName(src,source);
-                    Asset old=assets.get(name);
+                    Asset old=previous.get(name);
                     if(old!=null && old.fingerprint.equals(fingerprint)){next.put(name,old);continue;}
                     Path png=cache.resolve(name+".png"), stamp=cache.resolve(name+".sha256");
                     try {
@@ -92,18 +130,17 @@ public final class DisplayAssets {
                         org.slf4j.LoggerFactory.getLogger("SlintDisplay").warn("Cannot export {}",name,e);
                     }
                 }
-                server.execute(()->{
+                synchronized(DisplayAssets.class){
                     if(active!=server)return;
-                    boolean changed=!assets.keySet().equals(next.keySet()) || next.entrySet().stream().anyMatch(e->!Objects.equals(e.getValue().hash,Optional.ofNullable(assets.get(e.getKey())).map(Asset::hash).orElse("")));
-                    assets.clear();assets.putAll(next);
-                    if(changed){
-                        org.slf4j.LoggerFactory.getLogger("SlintDisplay").info("Publishing display catalog: {}",assets.keySet());
+                    boolean changed=!previous.keySet().equals(next.keySet()) || next.entrySet().stream().anyMatch(e->!Objects.equals(e.getValue().hash,Optional.ofNullable(previous.get(e.getKey())).map(Asset::hash).orElse("")));
+                    assets=Map.copyOf(next);
+                    if(changed)server.execute(()->{
+                        if(active!=server)return;
+                        LOG.info("Publishing display catalog: {}",assets.keySet());
                         for(ServerPlayer p:server.getPlayerList().getPlayers())catalog(p);
-                    }
-                });
-            } catch(Exception e){org.slf4j.LoggerFactory.getLogger("SlintDisplay").warn("Display scan failed",e);}
-            finally {busy=false;}
-        });
+                    });
+                }
+            } catch(Exception e){LOG.warn("Display scan failed",e);}
     }
     public static void catalog(ServerPlayer p) {
         Map<ResourceLocation,String> entries=new TreeMap<>();
