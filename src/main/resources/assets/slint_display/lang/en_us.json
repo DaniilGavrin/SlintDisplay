@@ -16,5 +16,14 @@
   "slint_display.ui.loading": "Loading...",
   "slint_display.ui.width": "Width",
   "slint_display.ui.height": "Height",
-  "slint_display.ui.presets": "Size presets"
+  "slint_display.ui.presets": "Size presets",
+  "slint_display.diagnostic.error": "[SlintDisplay] Cannot process %s: %s",
+  "slint_display.diagnostic.extension": "extension is .slint.txt; remove .txt",
+  "slint_display.diagnostic.name": "file and folder names must use ASCII letters, digits, hyphens or underscores (64 characters per part, 140 total)",
+  "slint_display.diagnostic.collision": "names collide after lowercase normalization: %s",
+  "slint_display.diagnostic.limit": "64-source limit reached",
+  "slint_display.diagnostic.export": "export error: %s",
+  "slint_display.diagnostic.scan": "scan error: %s",
+  "slint_display.diagnostic.more": "[SlintDisplay] %s more errors. See the server log.",
+  "slint_display.diagnostic.resolved": "[SlintDisplay] Source issues cleared: %s"
 }

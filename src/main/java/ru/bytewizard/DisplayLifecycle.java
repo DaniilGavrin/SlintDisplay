@@ -11,5 +11,5 @@ import net.minecraft.server.level.ServerPlayer;
 public final class DisplayLifecycle {
     @SubscribeEvent public static void start(ServerStartedEvent event){DisplayAssets.start(event.getServer());}
     @SubscribeEvent public static void stop(ServerStoppingEvent event){DisplayAssets.stop(event.getServer());}
-    @SubscribeEvent public static void login(PlayerEvent.PlayerLoggedInEvent event){if(event.getEntity() instanceof ServerPlayer p)DisplayAssets.catalog(p);}
+    @SubscribeEvent public static void login(PlayerEvent.PlayerLoggedInEvent event){if(event.getEntity() instanceof ServerPlayer p){DisplayAssets.catalog(p);DisplayAssets.diagnostics(p);}}
 }

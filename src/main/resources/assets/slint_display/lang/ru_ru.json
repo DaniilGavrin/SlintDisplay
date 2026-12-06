@@ -16,5 +16,14 @@
   "slint_display.ui.loading": "Загрузка...",
   "slint_display.ui.width": "Ширина",
   "slint_display.ui.height": "Высота",
-  "slint_display.ui.presets": "Быстрые размеры"
+  "slint_display.ui.presets": "Быстрые размеры",
+  "slint_display.diagnostic.error": "[SlintDisplay] Не удалось обработать %s: %s",
+  "slint_display.diagnostic.extension": "расширение .slint.txt — уберите .txt",
+  "slint_display.diagnostic.name": "имя файла или папки должно содержать латинские буквы, цифры, дефис или подчёркивание (до 64 символов на часть, до 140 всего)",
+  "slint_display.diagnostic.collision": "совпадение имён после приведения к нижнему регистру: %s",
+  "slint_display.diagnostic.limit": "достигнут предел 64 источников",
+  "slint_display.diagnostic.export": "ошибка генерации: %s",
+  "slint_display.diagnostic.scan": "ошибка сканирования: %s",
+  "slint_display.diagnostic.more": "[SlintDisplay] Ещё %s ошибок. Подробности в журнале сервера.",
+  "slint_display.diagnostic.resolved": "[SlintDisplay] Устранено проблем с источниками: %s"
 }
