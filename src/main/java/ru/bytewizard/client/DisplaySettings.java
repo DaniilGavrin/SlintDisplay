@@ -104,7 +104,7 @@ final class DisplaySettings extends Screen {
         int n=rw>=210?7:4;
         for(int i=0;i<n;i++){
             int a=presets[i][0],b=presets[i][1],bx=rx+i*rw/n,bw=(i+1)*rw/n-i*rw/n-2;
-            button(bx,bottom-44,bw,18,Component.literal(a+"×"+b),false,()->{panelWidth=a;panelHeight=b;});
+            button(bx,bottom-44,bw,18,Component.literal(a+"\u00d7"+b),false,()->{panelWidth=a;panelHeight=b;});
         }
         int half=(rw-4)/2;
         apply=button(rx,bottom-23,half,18,tr("apply"),true,()->{
@@ -149,8 +149,14 @@ final class DisplaySettings extends Screen {
     private void label(GuiGraphics g,String text,int px,int py,int max,int color){
         g.drawString(font,font.plainSubstrByWidth(text,Math.max(0,max)),px,py,color,false);
     }
+    // Screen.render calls renderBackground before drawing its widgets.
+    // We render the vanilla background explicitly, BEFORE our custom UI.
+    @Override public void renderBackground(GuiGraphics g,int mx,int my,float delta) {
+        // Intentionally empty: prevent a second blur over the drawn interface.
+    }
     @Override public void render(GuiGraphics g,int mx,int my,float delta){
-        g.fill(0,0,width,height,0xc0060b12);
+        super.renderBackground(g,mx,my,delta);
+        g.fill(0,0,width,height,0x80060b12);
         g.fill(x,y,end,bottom,BG);
         g.fill(x,y,end,y+30,PANEL);
         g.fill(x,y+29,end,y+30,LINE);
@@ -185,7 +191,7 @@ final class DisplaySettings extends Screen {
         label(g,path(selected),rx,y+39,rw,FG);
         DisplayTextures.Size size=DisplayTextures.size(selected);
         String kind=live(selected)?"SLINT / "+(DisplayTextures.current(selected)?"LIVE":DisplayTextures.ready(selected)?tr("cached").getString():tr("loading").getString()):"PNG";
-        label(g,kind+(size==null?"":"  ·  "+size.width()+"×"+size.height()),rx,y+50,rw,live(selected)?0xff61d5a5:MUTED);
+        label(g,kind+(size==null?"":"  \u00b7  "+size.width()+"\u00d7"+size.height()),rx,y+50,rw,live(selected)?0xff61d5a5:MUTED);
         int top=y+63,ph=previewBottom-top;
         if(ph>4){
             g.fill(rx,top,rx+rw,previewBottom,0xff080d15);
